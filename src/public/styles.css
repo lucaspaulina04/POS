@@ -1,0 +1,16 @@
+body {
+  font-size: 18px;
+}
+
+.product-card {
+  border-width: 2px;
+}
+
+.btn-lg, .form-control-lg, .form-select-lg {
+  border-radius: 14px;
+}
+
+.table-lg td, .table-lg th {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}

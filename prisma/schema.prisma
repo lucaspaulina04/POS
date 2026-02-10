@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+//
+// ✅ Enum de método de pago
+//
+enum PaymentMethod {
+  cash
+  card
+  transfer
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  products Product[]
+}
+
+model Supplier {
+  id                Int       @id @default(autoincrement())
+  name              String    @unique
+
+  // Contacto / info general (opcionales)
+  rut               String?   @unique
+  phone             String?
+  email             String?
+  address           String?
+  notes             String?
+
+  // Datos bancarios (opcionales)
+  bankName          String?
+  bankAccountType   String?
+  bankAccountNumber String?
+
+  products          Product[]
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
+
+model Product {
+  id         Int       @id @default(autoincrement())
+  name       String
+  sku        String    @unique
+
+  salePrice  Int       // precio de venta (CLP)
+  costPrice  Int       @default(0) // costo (CLP)
+
+  stock      Int       @default(0)
+  active     Boolean   @default(true)
+
+  categoryId Int?
+  category   Category? @relation(fields: [categoryId], references: [id])
+
+  supplierId Int?
+  supplier   Supplier? @relation(fields: [supplierId], references: [id])
+
+  saleItems  SaleItem[]
+
+  @@index([categoryId])
+  @@index([supplierId])
+}
+
+model Sale {
+  id            Int           @id @default(autoincrement())
+  total         Int
+  paymentMethod PaymentMethod // cash | card | transfer
+
+  // Solo aplica a efectivo
+  cashReceived  Int?
+  changeGiven   Int?
+
+  createdAt     DateTime      @default(now())
+  items         SaleItem[]
+}
+
+model SaleItem {
+  id        Int     @id @default(autoincrement())
+  saleId    Int
+  productId Int
+  qty       Int
+
+  unitPrice Int
+  unitCost  Int
+  lineTotal Int
+
+  sale    Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([saleId])
+  @@index([productId])
+}
+
+model Debtor {
+  id        Int      @id @default(autoincrement())
+  name      String
+  phone     String?
+  note      String?
+  balance   Int      @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([balance])
+}

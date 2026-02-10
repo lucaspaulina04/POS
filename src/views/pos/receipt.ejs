@@ -1,0 +1,89 @@
+<%
+  const formatCLP = (n) => new Intl.NumberFormat('es-CL').format(n || 0);
+  const dt = new Date(sale.createdAt);
+%>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Boleta</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand fw-bold" href="/">Vientos del Sur</a>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-light btn-lg" href="/">Venta</a>
+      <a class="btn btn-outline-warning btn-lg" href="/admin/products">Admin</a>
+      <a class="btn btn-outline-success btn-lg" href="/admin/finance">Finanzas</a>
+      <a class="btn btn-outline-secondary btn-lg" href="/admin/suppliers">Proveedores</a>
+      <a class="btn btn-outline-primary btn-lg" href="/admin/fiados">Fiados</a>
+      <a class="btn btn-outline-info btn-lg" href="/admin/closeout">Cierre Caja</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container py-3">
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center">
+        <h1 class="h3 fw-bold">Boleta</h1>
+        <button class="btn btn-outline-primary btn-lg" onclick="window.print()">Imprimir</button>
+      </div>
+
+      <div class="mt-2 fs-5 text-muted">
+        Venta #<%= sale.id %> - <%= dt.toLocaleString('es-CL') %>
+      </div>
+
+      <hr />
+
+      <table class="table table-lg fs-5">
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th class="text-end">Cant</th>
+            <th class="text-end">Precio</th>
+            <th class="text-end">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% sale.items.forEach(it => { %>
+            <tr>
+              <td><%= it.product.name %></td>
+              <td class="text-end"><%= it.qty %></td>
+              <td class="text-end">$ <%= formatCLP(it.unitPrice) %></td>
+              <td class="text-end">$ <%= formatCLP(it.lineTotal) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+
+      <hr />
+
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="fs-3 fw-bold">TOTAL</div>
+        <div class="fs-2 fw-bold">$ <%= formatCLP(sale.total) %></div>
+      </div>
+
+      <div class="mt-3 fs-4">
+        Pago: <span class="fw-bold"><%= sale.paymentMethod === "cash" ? "Efectivo" : "Tarjeta" %></span>
+      </div>
+
+      <% if (sale.paymentMethod === "cash") { %>
+        <div class="fs-4">Recibido: <span class="fw-bold">$ <%= formatCLP(sale.cashReceived) %></span></div>
+        <div class="fs-4">Vuelto: <span class="fw-bold">$ <%= formatCLP(sale.changeGiven) %></span></div>
+      <% } %>
+
+      <div class="mt-4">
+        <a class="btn btn-success btn-lg" href="/">Nueva venta</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

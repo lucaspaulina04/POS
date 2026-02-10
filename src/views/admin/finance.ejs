@@ -1,0 +1,338 @@
+<%
+  const formatCLP = (n) => new Intl.NumberFormat('es-CL').format(Math.round(n || 0));
+  const formatPct = (n) => `${(n || 0).toFixed(1)}%`;
+
+  // ✅ incluye transferencia
+  const payLabel = (m) =>
+    m === "cash" ? "Efectivo" :
+    m === "card" ? "Tarjeta" :
+    m === "transfer" ? "Transferencia" :
+    (m || "-");
+
+  const formatDateTime = (d) => {
+    try {
+      const dt = new Date(d);
+      return new Intl.DateTimeFormat("es-CL", {
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit"
+      }).format(dt);
+    } catch (e) { return String(d || ""); }
+  };
+%>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Admin - Finanzas</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand fw-bold" href="/">Vientos del Sur</a>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-light btn-lg" href="/">Venta</a>
+      <a class="btn btn-outline-warning btn-lg" href="/admin/products">Admin</a>
+      <a class="btn btn-outline-success btn-lg" href="/admin/finance">Finanzas</a>
+      <a class="btn btn-outline-secondary btn-lg" href="/admin/suppliers">Proveedores</a>
+      <a class="btn btn-outline-primary btn-lg" href="/admin/fiados">Fiados</a>
+      <a class="btn btn-outline-info btn-lg" href="/admin/closeout">Cierre Caja</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid py-3">
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h3 fw-bold m-0">Finanzas</h1>
+      <div class="text-muted fs-5"><%= label %></div>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <div class="d-flex flex-wrap gap-3 align-items-end">
+
+        <!-- Día -->
+        <form class="d-flex gap-2 align-items-end" method="GET" action="/admin/finance">
+          <input type="hidden" name="mode" value="day">
+          <div>
+            <label class="form-label fw-bold">Día</label>
+            <input class="form-control form-control-lg" type="date" name="date" value="<%= query.date %>">
+          </div>
+          <button class="btn btn-primary btn-lg" type="submit">Ver</button>
+        </form>
+
+        <!-- Mes -->
+        <form class="d-flex gap-2 align-items-end" method="GET" action="/admin/finance">
+          <input type="hidden" name="mode" value="month">
+          <div>
+            <label class="form-label fw-bold">Mes</label>
+            <input class="form-control form-control-lg" type="month" name="month" value="<%= query.month %>">
+          </div>
+          <button class="btn btn-primary btn-lg" type="submit">Ver</button>
+        </form>
+
+        <!-- Rango -->
+        <form class="d-flex gap-2 align-items-end" method="GET" action="/admin/finance">
+          <input type="hidden" name="mode" value="range">
+          <div>
+            <label class="form-label fw-bold">Desde</label>
+            <input class="form-control form-control-lg" type="date" name="start" value="<%= query.start %>">
+          </div>
+          <div>
+            <label class="form-label fw-bold">Hasta</label>
+            <input class="form-control form-control-lg" type="date" name="end" value="<%= query.end %>">
+          </div>
+          <button class="btn btn-primary btn-lg" type="submit">Ver</button>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-md-3">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="text-muted">Ventas (revenue)</div>
+          <div class="display-6 fw-bold">$ <%= formatCLP(totals.revenue) %></div>
+          <div class="text-muted">Transacciones: <span class="fw-bold"><%= totals.salesCount %></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-3">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="text-muted">Costo (COGS)</div>
+          <div class="display-6 fw-bold">$ <%= formatCLP(totals.cogs) %></div>
+          <div class="text-muted">Costo de lo vendido</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-3">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="text-muted">Utilidad bruta</div>
+          <div class="display-6 fw-bold">$ <%= formatCLP(totals.grossProfit) %></div>
+          <div class="text-muted">Revenue - Costo</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-3">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="text-muted">Margen</div>
+          <div class="display-6 fw-bold"><%= formatPct(marginPct || 0) %></div>
+          <div class="text-muted">Utilidad / Ventas</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✅ Balance Inventario -->
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 fw-bold m-0">Balance de inventario (stock actual)</h2>
+        <span class="text-muted">No depende del rango</span>
+      </div>
+
+      <div class="row g-3 fs-5">
+        <div class="col-12 col-md-4">
+          <div class="border rounded p-3 bg-white">
+            <div class="fw-bold">Unidades totales</div>
+            <div><%= inventory?.totalUnits ?? 0 %></div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-4">
+          <div class="border rounded p-3 bg-white">
+            <div class="fw-bold">Valor total a costo</div>
+            <div>$ <%= formatCLP(inventory?.totalCostValue ?? 0) %></div>
+            <div class="text-muted">SUM(costPrice * stock)</div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-4">
+          <div class="border rounded p-3 bg-white">
+            <div class="fw-bold">Valor total a venta (teórico)</div>
+            <div>$ <%= formatCLP(inventory?.totalSaleValue ?? 0) %></div>
+            <div class="text-muted">SUM(salePrice * stock)</div>
+          </div>
+        </div>
+      </div>
+
+      <hr/>
+
+      <div class="row g-3 fs-5">
+        <div class="col-12 col-md-4">
+          <div class="border rounded p-3 bg-white">
+            <div class="fw-bold">Unidades activas</div>
+            <div><%= inventory?.activeUnits ?? 0 %></div>
+            <div class="text-muted">Solo productos activos</div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-4">
+          <div class="border rounded p-3 bg-white">
+            <div class="fw-bold">Activos a costo</div>
+            <div>$ <%= formatCLP(inventory?.activeCostValue ?? 0) %></div>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-4">
+          <div class="border rounded p-3 bg-white">
+            <div class="fw-bold">Activos a venta</div>
+            <div>$ <%= formatCLP(inventory?.activeSaleValue ?? 0) %></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✅ Medio de pago -->
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <h2 class="h5 fw-bold mb-3">Medio de pago</h2>
+      <div class="row g-3 fs-5">
+        <div class="col-12 col-md-4">
+          <div class="border rounded p-3">
+            <div class="fw-bold">Efectivo</div>
+            <div>$ <%= formatCLP(totals.cashAmount) %> (<%= totals.cashCount %> ventas)</div>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="border rounded p-3">
+            <div class="fw-bold">Tarjeta</div>
+            <div>$ <%= formatCLP(totals.cardAmount) %> (<%= totals.cardCount %> ventas)</div>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="border rounded p-3">
+            <div class="fw-bold">Transferencia</div>
+            <div>$ <%= formatCLP(totals.transferAmount || 0) %> (<%= totals.transferCount || 0 %> ventas)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Por categoría -->
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <h2 class="h5 fw-bold mb-3">Resumen por categoría</h2>
+      <div class="table-responsive">
+        <table class="table align-middle fs-5">
+          <thead>
+            <tr>
+              <th>Categoría</th>
+              <th class="text-end">Cantidad</th>
+              <th class="text-end">Ventas</th>
+              <th class="text-end">Costo</th>
+              <th class="text-end">Utilidad</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (!categoryRows || categoryRows.length === 0) { %>
+              <tr><td colspan="5" class="text-center text-muted py-3">Sin datos en este período</td></tr>
+            <% } %>
+
+            <% (categoryRows || []).forEach(r => { %>
+              <tr>
+                <td class="fw-bold"><%= r.name %></td>
+                <td class="text-end"><%= r.qty %></td>
+                <td class="text-end">$ <%= formatCLP(r.revenue) %></td>
+                <td class="text-end">$ <%= formatCLP(r.cogs) %></td>
+                <td class="text-end">$ <%= formatCLP(r.profit) %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top productos -->
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <h2 class="h5 fw-bold mb-3">Top productos por utilidad</h2>
+      <div class="table-responsive">
+        <table class="table align-middle fs-5">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Categoría</th>
+              <th class="text-end">Cantidad</th>
+              <th class="text-end">Ventas</th>
+              <th class="text-end">Costo</th>
+              <th class="text-end">Utilidad</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (!productRows || productRows.length === 0) { %>
+              <tr><td colspan="6" class="text-center text-muted py-3">Sin datos en este período</td></tr>
+            <% } %>
+
+            <% (productRows || []).slice(0, 15).forEach(p => { %>
+              <tr>
+                <td class="fw-bold"><%= p.name %> <span class="text-muted">(<%= p.sku %>)</span></td>
+                <td><%= p.category %></td>
+                <td class="text-end"><%= p.qty %></td>
+                <td class="text-end">$ <%= formatCLP(p.revenue) %></td>
+                <td class="text-end">$ <%= formatCLP(p.cogs) %></td>
+                <td class="text-end">$ <%= formatCLP(p.profit) %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ventas del período -->
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <h2 class="h5 fw-bold mb-3">Ventas del período</h2>
+      <div class="table-responsive">
+        <table class="table align-middle fs-5">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Fecha/Hora</th>
+              <th>Pago</th>
+              <th class="text-end">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (!salesRows || salesRows.length === 0) { %>
+              <tr><td colspan="4" class="text-center text-muted py-3">Sin ventas en este período</td></tr>
+            <% } %>
+
+            <% (salesRows || []).forEach(s => { %>
+              <tr>
+                <td class="fw-bold">#<%= s.id %></td>
+                <td><%= formatDateTime(s.createdAt) %></td>
+                <td><%= payLabel(s.paymentMethod) %></td>
+                <td class="text-end">$ <%= formatCLP(s.total) %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <div class="text-muted fs-6">Tip: puedes usar esto para cuadrar con “Cierre Caja”.</div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Proveedores</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand fw-bold" href="/">POS Kiosco</a>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-light btn-lg" href="/">Venta</a>
+      <a class="btn btn-outline-warning btn-lg" href="/admin/products">Admin</a>
+      <a class="btn btn-outline-success btn-lg" href="/admin/finance">Finanzas</a>
+      <a class="btn btn-outline-secondary btn-lg" href="/admin/suppliers">Proveedores</a>
+      <a class="btn btn-outline-primary btn-lg" href="/admin/fiados">Fiados</a>
+      <a class="btn btn-outline-info btn-lg" href="/admin/closeout">Cierre Caja</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid py-3">
+  <% if (flash) { %>
+    <div class="alert alert-<%= flash.type %> fs-5"><%= flash.message %></div>
+  <% } %>
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 fw-bold m-0">Proveedores</h1>
+  </div>
+
+  <!-- Crear proveedor -->
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <div class="fw-bold fs-4 mb-2">Crear proveedor</div>
+
+      <form class="row g-2" method="POST" action="/admin/suppliers">
+        <div class="col-12 col-lg-4">
+          <input class="form-control form-control-lg" name="name" placeholder="Nombre" required>
+        </div>
+        <div class="col-12 col-lg-4">
+          <input class="form-control form-control-lg" name="rut" placeholder="RUT (opcional)">
+        </div>
+        <div class="col-12 col-lg-4">
+          <input class="form-control form-control-lg" name="phone" placeholder="Teléfono">
+        </div>
+
+        <div class="col-12 col-lg-4">
+          <input class="form-control form-control-lg" name="email" placeholder="Email">
+        </div>
+        <div class="col-12 col-lg-8">
+          <input class="form-control form-control-lg" name="address" placeholder="Dirección">
+        </div>
+
+        <div class="col-12">
+          <input class="form-control form-control-lg" name="notes" placeholder="Notas">
+        </div>
+
+        <div class="col-12">
+          <div class="fw-bold fs-5 mt-2">Datos bancarios (opcional)</div>
+        </div>
+
+        <div class="col-12 col-lg-4">
+          <input class="form-control form-control-lg" name="bankName" placeholder="Banco (Ej: BancoEstado)">
+        </div>
+        <div class="col-12 col-lg-4">
+          <input class="form-control form-control-lg" name="bankAccountType" placeholder="Tipo de cuenta (Ej: Corriente)">
+        </div>
+        <div class="col-12 col-lg-4">
+          <input class="form-control form-control-lg" name="bankAccountNumber" placeholder="Nro de cuenta">
+        </div>
+
+        <div class="col-12 d-grid">
+          <button class="btn btn-primary btn-lg" type="submit">Crear</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Grilla de cards -->
+  <div class="row g-3">
+    <% if (!suppliers || suppliers.length === 0) { %>
+      <div class="col-12">
+        <div class="card shadow-sm">
+          <div class="card-body text-center text-muted fs-4 py-4">
+            No hay proveedores.
+          </div>
+        </div>
+      </div>
+    <% } %>
+
+    <% (suppliers || []).forEach(s => { %>
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="card shadow-sm h-100">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <div class="fw-bold fs-4"><%= s.name %></div>
+                <div class="text-muted fs-6">Productos: <span class="fw-bold"><%= (s.products || []).length %></span></div>
+              </div>
+
+              <div class="d-flex gap-2">
+                <button class="btn btn-outline-secondary btn-sm" type="button"
+                  onclick="document.getElementById('edit-s-<%= s.id %>').classList.toggle('d-none');">
+                  Editar
+                </button>
+
+                <form method="POST" action="/admin/suppliers/<%= s.id %>/delete"
+                  onsubmit="return confirm('¿Eliminar proveedor? Solo si no tiene productos asociados.');">
+                  <button class="btn btn-outline-danger btn-sm" type="submit"
+                    <%= (s.products || []).length > 0 ? "disabled" : "" %>
+                    title="<%= (s.products || []).length > 0 ? "No se puede eliminar: tiene productos" : "Eliminar proveedor" %>">
+                    Eliminar
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <hr />
+
+            <!-- Info -->
+            <div class="fs-6">
+              <div class="mb-1"><span class="text-muted">RUT:</span> <span class="fw-bold"><%= s.rut || "-" %></span></div>
+              <div class="mb-1"><span class="text-muted">Teléfono:</span> <span class="fw-bold"><%= s.phone || "-" %></span></div>
+              <div class="mb-1"><span class="text-muted">Email:</span> <span class="fw-bold"><%= s.email || "-" %></span></div>
+              <div class="mb-1"><span class="text-muted">Dirección:</span> <span class="fw-bold"><%= s.address || "-" %></span></div>
+              <div class="mb-2"><span class="text-muted">Notas:</span> <span class="fw-bold"><%= s.notes || "-" %></span></div>
+
+              <div class="fw-bold mt-2">Datos bancarios</div>
+              <div class="mb-1"><span class="text-muted">Banco:</span> <span class="fw-bold"><%= s.bankName || "-" %></span></div>
+              <div class="mb-1"><span class="text-muted">Tipo cuenta:</span> <span class="fw-bold"><%= s.bankAccountType || "-" %></span></div>
+              <div class="mb-1"><span class="text-muted">N° cuenta:</span> <span class="fw-bold"><%= s.bankAccountNumber || "-" %></span></div>
+            </div>
+
+            <!-- Editor inline -->
+            <div id="edit-s-<%= s.id %>" class="d-none mt-3">
+              <div class="border rounded p-3 bg-light">
+                <div class="fw-bold mb-2">Editar proveedor</div>
+
+                <form class="row g-2" method="POST" action="/admin/suppliers/<%= s.id %>/update">
+                  <div class="col-12">
+                    <input class="form-control form-control-lg" name="name" value="<%= s.name %>" required>
+                  </div>
+
+                  <div class="col-12 col-lg-6">
+                    <input class="form-control form-control-lg" name="rut" value="<%= s.rut || '' %>" placeholder="RUT">
+                  </div>
+                  <div class="col-12 col-lg-6">
+                    <input class="form-control form-control-lg" name="phone" value="<%= s.phone || '' %>" placeholder="Teléfono">
+                  </div>
+
+                  <div class="col-12">
+                    <input class="form-control form-control-lg" name="email" value="<%= s.email || '' %>" placeholder="Email">
+                  </div>
+
+                  <div class="col-12">
+                    <input class="form-control form-control-lg" name="address" value="<%= s.address || '' %>" placeholder="Dirección">
+                  </div>
+
+                  <div class="col-12">
+                    <input class="form-control form-control-lg" name="notes" value="<%= s.notes || '' %>" placeholder="Notas">
+                  </div>
+
+                  <div class="col-12">
+                    <div class="fw-bold fs-6 mt-2">Datos bancarios</div>
+                  </div>
+
+                  <div class="col-12">
+                    <input class="form-control form-control-lg" name="bankName" value="<%= s.bankName || '' %>" placeholder="Banco">
+                  </div>
+                  <div class="col-12 col-lg-6">
+                    <input class="form-control form-control-lg" name="bankAccountType" value="<%= s.bankAccountType || '' %>" placeholder="Tipo de cuenta">
+                  </div>
+                  <div class="col-12 col-lg-6">
+                    <input class="form-control form-control-lg" name="bankAccountNumber" value="<%= s.bankAccountNumber || '' %>" placeholder="Nro de cuenta">
+                  </div>
+
+                  <div class="col-12 d-grid">
+                    <button class="btn btn-primary btn-lg" type="submit">Guardar cambios</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div class="mt-auto"></div>
+          </div>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+
+</div>
+</body>
+</html>
